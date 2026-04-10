@@ -1,0 +1,12 @@
+venv312/
+__pycache__/
+processed_data/
+*.parquet
+*.csv
+*.keras
+*.npy
+*.h5
+*.index
+data/
+.pytest_cache/
+.github/workflows/*.log
