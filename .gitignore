@@ -7,6 +7,6 @@ processed_data/
 *.npy
 *.h5
 *.index
-data/
+/data/
 .pytest_cache/
 .github/workflows/*.log
