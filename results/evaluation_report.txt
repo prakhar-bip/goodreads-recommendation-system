@@ -1,0 +1,5 @@
+=== TWO-TOWER RECOMMENDATION MODEL EVALUATION REPORT ===
+Timestamp: 2026-06-07 09:06:56.806659
+Total Evaluated Interactions: 500
+Hit Rate @ 10: 25.2000%
+Mean Reciprocal Rank (MRR): 0.1078
