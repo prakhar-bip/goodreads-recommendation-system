@@ -9,6 +9,21 @@ It provides three main retrieval capabilities:
 
 ---
 
+## 🛠️ Tech Stack & Dependencies
+
+| Category | Technology | Description |
+| :--- | :--- | :--- |
+| **Deep Learning** | `TensorFlow` / `Keras` | Functional API used to build and train the Two-Tower Neural Network. |
+| **Text Vectorization**| `Sentence-Transformers` | Pre-trained `all-MiniLM-L6-v2` model mapping book titles to 384-d vectors. |
+| **Vector Indexing** | `FAISS` | Facebook AI Similarity Search flat index (`IndexFlatIP`) for <1ms retrieval. |
+| **Serving API** | `FastAPI` / `Uvicorn` | Asynchronous API layer for fast inference with Pydantic request validation. |
+| **Frontend UI** | `HTML5` / `CSS3` / `JS` | Premium dark-themed glassmorphism dashboard. |
+| **Data Engineering** | `Pandas` / `PyArrow` | Mappings, splitting, and efficient Parquet data storage. |
+| **Unit Testing** | `Pytest` / `HTTPX` | Integration tests checking data splits, Keras layers, and API endpoints. |
+| **DevOps & CI/CD** | `Docker` / `Docker-Compose` / `GitHub Actions` | Containerized runtime and automated pipeline continuous testing. |
+
+---
+
 ## 🏗️ Technical Architecture
 
 The architecture consists of two primary deep learning networks mapped to a shared 64-dimensional embedding space:
