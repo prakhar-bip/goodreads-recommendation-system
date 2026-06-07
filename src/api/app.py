@@ -239,7 +239,7 @@ def recommend_personalized(req: RecommendRequest):
 @app.get("/", response_class=HTMLResponse)
 def home():
     """
-    Premium web interface dashboard (glassmorphic theme).
+    Premium web interface dashboard (modern dark glassmorphism).
     """
     html_content = """
     <!DOCTYPE html>
@@ -247,31 +247,36 @@ def home():
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Goodreads Book Recommender - Two-Tower Neural Network</title>
-        <!-- Outfit Modern Typography -->
-        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+        <title>Goodreads Book Recommender - Neural Search & Two-Tower Engine</title>
+        <!-- Google Fonts: Outfit and Inter -->
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
         <style>
             :root {
-                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
-                --glass-bg: rgba(255, 255, 255, 0.03);
+                --bg-gradient: radial-gradient(circle at top left, #0b0f19 0%, #111827 50%, #030712 100%);
+                --glass-bg: rgba(17, 24, 39, 0.7);
                 --glass-border: rgba(255, 255, 255, 0.08);
-                --accent-primary: #818cf8;
-                --accent-glow: rgba(129, 140, 248, 0.3);
-                --text-main: #f8fafc;
-                --text-muted: #94a3b8;
+                --glass-highlight: rgba(255, 255, 255, 0.03);
+                --accent-primary: #818cf8; /* Indigo */
+                --accent-secondary: #2dd4bf; /* Teal */
+                --accent-glow: rgba(129, 140, 248, 0.25);
+                --text-main: #f3f4f6;
+                --text-muted: #9ca3af;
+                --text-bright: #ffffff;
                 --card-hover: rgba(255, 255, 255, 0.06);
+                --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+                --success-green: #34d399;
             }
 
             * {
                 box-sizing: border-box;
                 margin: 0;
                 padding: 0;
-                font-family: 'Outfit', sans-serif;
             }
 
             body {
                 background: var(--bg-gradient);
                 color: var(--text-main);
+                font-family: 'Inter', sans-serif;
                 min-height: 100vh;
                 padding: 40px 20px;
                 display: flex;
@@ -280,71 +285,138 @@ def home():
                 overflow-x: hidden;
             }
 
+            h1, h2, h3, h4, .font-display {
+                font-family: 'Outfit', sans-serif;
+            }
+
             .container {
                 width: 100%;
                 max-width: 1200px;
+                display: flex;
+                flex-direction: column;
+                gap: 30px;
             }
 
             header {
                 text-align: center;
-                margin-bottom: 40px;
+                margin-bottom: 10px;
             }
 
             header h1 {
-                font-size: 3rem;
+                font-size: 3.2rem;
                 font-weight: 800;
-                background: linear-gradient(to right, #c7d2fe, #818cf8, #a78bfa);
+                background: linear-gradient(135deg, #c7d2fe 0%, #818cf8 50%, #2dd4bf 100%);
                 -webkit-background-clip: text;
                 -webkit-text-fill-color: transparent;
-                margin-bottom: 10px;
+                margin-bottom: 12px;
                 letter-spacing: -0.05em;
+                filter: drop-shadow(0 4px 12px rgba(129, 140, 248, 0.15));
             }
 
             header p {
-                font-size: 1.1rem;
+                font-size: 1.25rem;
                 color: var(--text-muted);
                 font-weight: 300;
+                max-width: 700px;
+                margin: 0 auto;
+                line-height: 1.5;
             }
 
-            /* Glassmorphism Controls Section */
-            .controls-panel {
+            .badge-banner {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                background: rgba(129, 140, 248, 0.1);
+                border: 1px solid rgba(129, 140, 248, 0.2);
+                padding: 6px 16px;
+                border-radius: 9999px;
+                color: var(--accent-primary);
+                font-size: 0.85rem;
+                font-weight: 600;
+                margin-bottom: 20px;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+
+            /* Main Layout Grid */
+            .main-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            @media (min-width: 1024px) {
+                .main-grid {
+                    grid-template-columns: 7fr 3fr;
+                }
+            }
+
+            /* Controls Panel */
+            .panel {
                 background: var(--glass-bg);
                 border: 1px solid var(--glass-border);
-                backdrop-filter: blur(16px);
-                border-radius: 20px;
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border-radius: 24px;
                 padding: 30px;
-                margin-bottom: 40px;
-                box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+                box-shadow: var(--card-shadow);
+                position: relative;
+                overflow: hidden;
             }
 
-            /* Tab Navigation */
+            .panel::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 1px;
+                background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0) 100%);
+            }
+
+            /* Tabs Navigation */
             .tabs {
                 display: flex;
-                gap: 15px;
+                gap: 10px;
                 margin-bottom: 25px;
                 border-bottom: 1px solid var(--glass-border);
                 padding-bottom: 15px;
+                overflow-x: auto;
             }
 
             .tab-btn {
                 background: transparent;
                 border: none;
                 color: var(--text-muted);
-                font-size: 1.1rem;
+                font-size: 1.05rem;
                 font-weight: 600;
                 cursor: pointer;
-                padding: 8px 16px;
-                border-radius: 8px;
-                transition: all 0.3s ease;
+                padding: 10px 20px;
+                border-radius: 12px;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                white-space: nowrap;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .tab-btn:hover {
+                color: var(--text-main);
+                background: rgba(255, 255, 255, 0.03);
             }
 
             .tab-btn.active {
-                color: var(--accent-primary);
-                background: rgba(129, 140, 248, 0.1);
-                box-shadow: 0 0 15px var(--accent-glow);
+                color: var(--text-bright);
+                background: rgba(129, 140, 248, 0.15);
+                border: 1px solid rgba(129, 140, 248, 0.3);
+                box-shadow: 0 0 20px var(--accent-glow);
             }
 
-            /* Forms styling */
+            /* Inputs & Forms */
+            .form-section {
+                margin-top: 15px;
+            }
+
             .search-form {
                 display: flex;
                 gap: 15px;
@@ -357,64 +429,387 @@ def home():
 
             input {
                 width: 100%;
-                background: rgba(0, 0, 0, 0.2);
+                background: rgba(0, 0, 0, 0.3);
                 border: 1px solid var(--glass-border);
-                padding: 16px 20px;
-                border-radius: 12px;
+                padding: 18px 24px;
+                border-radius: 16px;
                 color: var(--text-main);
                 font-size: 1.1rem;
                 outline: none;
                 transition: all 0.3s ease;
+                box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
             }
 
             input:focus {
                 border-color: var(--accent-primary);
-                box-shadow: 0 0 15px var(--accent-glow);
+                box-shadow: 0 0 20px var(--accent-glow), inset 0 2px 4px rgba(0, 0, 0, 0.2);
+                background: rgba(0, 0, 0, 0.4);
             }
 
             button.submit-btn {
-                background: var(--accent-primary);
-                color: #0f172a;
-                font-weight: 600;
+                background: linear-gradient(135deg, var(--accent-primary) 0%, #6366f1 100%);
+                color: #0c0e17;
+                font-weight: 700;
                 font-size: 1.1rem;
                 border: none;
-                padding: 0 30px;
-                border-radius: 12px;
+                padding: 0 35px;
+                border-radius: 16px;
                 cursor: pointer;
-                transition: all 0.3s ease;
-                box-shadow: 0 4px 15px var(--accent-glow);
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                box-shadow: 0 4px 20px var(--accent-glow);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
             }
 
             button.submit-btn:hover {
                 transform: translateY(-2px);
-                box-shadow: 0 6px 20px var(--accent-glow);
+                box-shadow: 0 6px 25px rgba(129, 140, 248, 0.4);
                 filter: brightness(1.1);
             }
 
-            /* Results Section */
-            .results-title {
-                font-size: 1.5rem;
-                margin-bottom: 20px;
-                font-weight: 600;
-                display: none;
-                color: #c7d2fe;
+            button.submit-btn:active {
+                transform: translateY(0);
             }
 
-            .query-card {
-                background: rgba(129, 140, 248, 0.05);
-                border: 1px solid rgba(129, 140, 248, 0.2);
-                border-radius: 12px;
-                padding: 20px;
-                margin-bottom: 25px;
-                display: none;
+            /* Descriptive Section underneath Inputs */
+            .tab-desc {
+                margin-top: 12px;
+                font-size: 0.92rem;
+                color: var(--text-muted);
+                line-height: 1.4;
+                display: flex;
                 align-items: center;
+                gap: 8px;
+            }
+
+            /* Suggestion Chips & Cards */
+            .suggestions-container {
+                margin-top: 25px;
+                padding-top: 20px;
+                border-top: 1px dashed var(--glass-border);
+            }
+
+            .suggestions-title {
+                font-size: 0.95rem;
+                color: var(--text-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                margin-bottom: 12px;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            /* Search Chips */
+            .chips-grid {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .chip {
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid var(--glass-border);
+                color: var(--text-muted);
+                padding: 8px 16px;
+                border-radius: 9999px;
+                font-size: 0.9rem;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .chip:hover {
+                background: rgba(129, 140, 248, 0.1);
+                border-color: rgba(129, 140, 248, 0.4);
+                color: var(--text-main);
+                transform: translateY(-1px);
+            }
+
+            /* User Profile Cards */
+            .users-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                gap: 12px;
+            }
+
+            .user-card {
+                background: rgba(255, 255, 255, 0.02);
+                border: 1px solid var(--glass-border);
+                border-radius: 12px;
+                padding: 12px 16px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .user-card:hover {
+                background: rgba(129, 140, 248, 0.08);
+                border-color: rgba(129, 140, 248, 0.3);
+                transform: translateY(-2px);
+            }
+
+            .user-card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .user-id-badge {
+                font-size: 0.85rem;
+                font-weight: 700;
+                color: var(--accent-primary);
+                font-family: 'Outfit', sans-serif;
+            }
+
+            .user-tag {
+                font-size: 0.75rem;
+                background: rgba(255,255,255,0.05);
+                padding: 2px 6px;
+                border-radius: 4px;
+                color: var(--text-muted);
+            }
+
+            .user-desc {
+                font-size: 0.85rem;
+                color: var(--text-muted);
+                line-height: 1.3;
+            }
+
+            .user-history {
+                font-size: 0.75rem;
+                color: var(--accent-secondary);
+                font-style: italic;
+                margin-top: 4px;
+            }
+
+            /* Book Cards (Suggestions) */
+            .books-suggest-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 12px;
+            }
+
+            .book-suggest-card {
+                background: rgba(255, 255, 255, 0.02);
+                border: 1px solid var(--glass-border);
+                border-radius: 12px;
+                padding: 12px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                display: flex;
+                gap: 12px;
+                align-items: center;
+            }
+
+            .book-suggest-card:hover {
+                background: rgba(45, 212, 191, 0.08);
+                border-color: rgba(45, 212, 191, 0.3);
+                transform: translateY(-2px);
+            }
+
+            .book-suggest-cover {
+                width: 45px;
+                height: 65px;
+                object-fit: cover;
+                border-radius: 4px;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            }
+
+            .book-suggest-info {
+                flex-grow: 1;
+                min-width: 0;
+            }
+
+            .book-suggest-title {
+                font-size: 0.88rem;
+                font-weight: 600;
+                color: var(--text-main);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .book-suggest-author {
+                font-size: 0.78rem;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .book-suggest-id {
+                font-size: 0.75rem;
+                color: var(--accent-secondary);
+                font-weight: 500;
+                margin-top: 2px;
+            }
+
+            /* Explain/Architecture Sidebar Card */
+            .sidebar-panel {
+                display: flex;
+                flex-direction: column;
                 gap: 20px;
             }
 
+            .model-explain-card {
+                background: rgba(255, 255, 255, 0.02);
+                border: 1px solid var(--glass-border);
+                border-radius: 20px;
+                padding: 24px;
+            }
+
+            .explain-title {
+                font-size: 1.1rem;
+                font-weight: 700;
+                margin-bottom: 12px;
+                color: var(--text-bright);
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .explain-text {
+                font-size: 0.88rem;
+                color: var(--text-muted);
+                line-height: 1.5;
+                margin-bottom: 12px;
+            }
+
+            /* Architecture Steps Visualizer */
+            .arch-pipeline {
+                margin-top: 15px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .arch-step {
+                background: rgba(0, 0, 0, 0.2);
+                border: 1px solid rgba(255,255,255,0.03);
+                border-radius: 10px;
+                padding: 10px 14px;
+                font-size: 0.82rem;
+                position: relative;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .arch-step-num {
+                width: 22px;
+                height: 22px;
+                background: var(--accent-primary);
+                color: #0c0e17;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                font-size: 0.78rem;
+            }
+
+            .arch-step.active {
+                border-color: var(--accent-primary);
+                background: rgba(129, 140, 248, 0.05);
+            }
+
+            .arch-step.active .arch-step-num {
+                background: var(--accent-primary);
+                box-shadow: 0 0 10px var(--accent-glow);
+            }
+
+            /* Loader (Step-by-Step Info) */
+            .loader-overlay {
+                display: none;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                margin: 40px 0;
+                gap: 15px;
+            }
+
+            .loader-bar {
+                width: 200px;
+                height: 4px;
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 2px;
+                overflow: hidden;
+                position: relative;
+            }
+
+            .loader-bar-fill {
+                height: 100%;
+                background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+                width: 0%;
+                border-radius: 2px;
+                animation: loading-progress 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            }
+
+            @keyframes loading-progress {
+                0% { width: 0%; left: 0%; }
+                50% { width: 70%; left: 15%; }
+                100% { width: 100%; left: 100%; }
+            }
+
+            .loader-status {
+                font-size: 0.9rem;
+                color: var(--accent-primary);
+                font-weight: 500;
+                text-align: center;
+                height: 1.2em;
+            }
+
+            /* Query Reference Card */
+            .query-card {
+                background: rgba(129, 140, 248, 0.04);
+                border: 1px solid rgba(129, 140, 248, 0.15);
+                border-radius: 16px;
+                padding: 20px;
+                margin-top: 10px;
+                display: none;
+                align-items: center;
+                gap: 20px;
+                animation: fadeIn 0.4s ease;
+            }
+
             .query-card img {
-                height: 80px;
-                border-radius: 6px;
-                box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+                height: 90px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            }
+
+            .query-card-info {
+                flex-grow: 1;
+            }
+
+            /* Results Section */
+            .results-header-container {
+                display: none;
+                justify-content: space-between;
+                align-items: center;
+                margin-top: 15px;
+                border-bottom: 1px solid var(--glass-border);
+                padding-bottom: 12px;
+                animation: fadeIn 0.4s ease;
+            }
+
+            .results-title {
+                font-size: 1.4rem;
+                font-weight: 700;
+                color: var(--text-bright);
+            }
+
+            .results-meta {
+                font-size: 0.85rem;
+                color: var(--text-muted);
             }
 
             .results-grid {
@@ -422,14 +817,15 @@ def home():
                 grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
                 gap: 25px;
                 width: 100%;
+                margin-top: 20px;
             }
 
             /* Book Cards */
             .book-card {
                 background: var(--glass-bg);
                 border: 1px solid var(--glass-border);
-                border-radius: 16px;
-                padding: 20px;
+                border-radius: 20px;
+                padding: 24px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -437,205 +833,449 @@ def home():
                 transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
                 position: relative;
                 overflow: hidden;
+                box-shadow: var(--card-shadow);
             }
 
             .book-card:hover {
                 transform: translateY(-8px);
                 background: var(--card-hover);
-                border-color: rgba(255, 255, 255, 0.15);
-                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+                border-color: rgba(129, 140, 248, 0.3);
+                box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(129, 140, 248, 0.08);
             }
 
             .badge {
                 position: absolute;
-                top: 15px;
-                left: 15px;
-                background: rgba(129, 140, 248, 0.2);
-                border: 1px solid var(--accent-primary);
-                color: var(--text-main);
-                padding: 4px 8px;
-                border-radius: 20px;
+                top: 16px;
+                left: 16px;
+                background: rgba(129, 140, 248, 0.15);
+                border: 1px solid rgba(129, 140, 248, 0.4);
+                color: #c7d2fe;
+                padding: 4px 10px;
+                border-radius: 9999px;
                 font-size: 0.8rem;
-                font-weight: 600;
+                font-weight: 700;
+                font-family: 'Outfit', sans-serif;
             }
 
             .score-badge {
                 position: absolute;
-                top: 15px;
-                right: 15px;
-                background: rgba(16, 185, 129, 0.1);
-                border: 1px solid #10b981;
-                color: #34d399;
-                padding: 4px 8px;
-                border-radius: 20px;
+                top: 16px;
+                right: 16px;
+                background: rgba(45, 212, 191, 0.1);
+                border: 1px solid rgba(45, 212, 191, 0.3);
+                color: var(--accent-secondary);
+                padding: 4px 10px;
+                border-radius: 9999px;
                 font-size: 0.8rem;
-                font-weight: 600;
+                font-weight: 700;
+                font-family: 'Outfit', sans-serif;
+            }
+
+            .book-cover-container {
+                position: relative;
+                margin-top: 15px;
+                margin-bottom: 20px;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+                width: 130px;
+                height: 195px;
             }
 
             .book-cover {
-                width: 120px;
-                height: 180px;
+                width: 100%;
+                height: 100%;
                 object-fit: cover;
-                border-radius: 8px;
-                margin-top: 15px;
-                margin-bottom: 20px;
-                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-                transition: transform 0.3s ease;
+                transition: transform 0.4s ease;
             }
 
             .book-card:hover .book-cover {
-                transform: scale(1.05);
+                transform: scale(1.08);
             }
 
             .book-title {
-                font-size: 1.1rem;
-                font-weight: 600;
+                font-size: 1.15rem;
+                font-weight: 700;
                 margin-bottom: 8px;
-                color: var(--text-main);
-                line-height: 1.3;
-                height: 2.6em;
+                color: var(--text-bright);
+                line-height: 1.4;
+                height: 2.8em;
                 display: -webkit-box;
                 -webkit-line-clamp: 2;
                 -webkit-box-orient: vertical;
                 overflow: hidden;
+                padding: 0 10px;
             }
 
             .book-author {
-                font-size: 0.9rem;
+                font-size: 0.92rem;
                 color: var(--text-muted);
-                margin-bottom: 12px;
-                font-weight: 300;
+                margin-bottom: 16px;
+                font-weight: 400;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 width: 100%;
+                padding: 0 10px;
             }
 
             .book-meta {
                 display: flex;
                 justify-content: space-between;
+                align-items: center;
                 width: 100%;
                 font-size: 0.85rem;
                 border-top: 1px solid var(--glass-border);
-                padding-top: 12px;
+                padding-top: 14px;
                 margin-top: auto;
                 color: var(--text-muted);
             }
 
+            .category-badge {
+                background: rgba(255, 255, 255, 0.05);
+                padding: 3px 8px;
+                border-radius: 6px;
+                font-size: 0.8rem;
+                color: var(--text-muted);
+                max-width: 60%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .rating-container {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                font-weight: 600;
+                color: var(--text-main);
+            }
+
             .rating-star {
                 color: #fbbf24;
-                margin-right: 4px;
             }
 
-            /* Loading Spinner */
-            .loader {
-                display: none;
-                justify-content: center;
-                align-items: center;
-                margin: 40px 0;
+            /* Animations */
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
             }
 
-            .spinner {
-                width: 50px;
-                height: 50px;
-                border: 5px solid rgba(255, 255, 255, 0.1);
-                border-top-color: var(--accent-primary);
-                border-radius: 50%;
-                animation: spin 1s linear infinite;
-                box-shadow: 0 0 15px var(--accent-glow);
+            /* Footer */
+            footer {
+                text-align: center;
+                margin-top: 60px;
+                padding-top: 20px;
+                border-top: 1px solid var(--glass-border);
+                color: var(--text-muted);
+                font-size: 0.85rem;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                width: 100%;
             }
 
-            @keyframes spin {
-                to { transform: rotate(360deg); }
+            footer a {
+                color: var(--accent-primary);
+                text-decoration: none;
             }
 
-            @media (max-width: 768px) {
-                .search-form {
-                    flex-direction: column;
-                }
-                button.submit-btn {
-                    padding: 16px 0;
-                }
+            footer a:hover {
+                text-decoration: underline;
             }
         </style>
     </head>
     <body>
         <div class="container">
+            <div style="text-align: center;">
+                <span class="badge-banner">✨ Graduate Portfolio Project</span>
+            </div>
+            
             <header>
-                <h1>Goodreads Recommender</h1>
-                <p>Interactive Two-Tower Neural Network Recommendation Engine & FAISS Vector Search</p>
+                <h1>Goodreads Book Recommender</h1>
+                <p>Interactive Neural Network recommendation engine utilizing a Two-Tower model, sentence embeddings, and local FAISS vector search.</p>
             </header>
 
-            <div class="controls-panel">
-                <div class="tabs">
-                    <button class="tab-btn active" onclick="switchTab('search')">Semantic Search</button>
-                    <button class="tab-btn" onclick="switchTab('personalized')">Personalized Recommendation</button>
-                    <button class="tab-btn" onclick="switchTab('similar')">Similar Books (Item-Item)</button>
+            <div class="main-grid">
+                <!-- Main Control Panel -->
+                <div class="panel">
+                    <div class="tabs">
+                        <button class="tab-btn active" id="tab-search" onclick="switchTab('search')">
+                            🔍 Semantic Search
+                        </button>
+                        <button class="tab-btn" id="tab-personalized" onclick="switchTab('personalized')">
+                            👤 Personalized Recommendations
+                        </button>
+                        <button class="tab-btn" id="tab-similar" onclick="switchTab('similar')">
+                            📚 Similar Books (Item-Item)
+                        </button>
+                    </div>
+
+                    <!-- Semantic Search Form -->
+                    <div id="search-section" class="form-section">
+                        <form onsubmit="handleFormSubmit(event, '/api/search', 'query')" class="search-form">
+                            <div class="input-group">
+                                <input type="text" id="query-input" placeholder="Type a concept (e.g., 'gritty cyberpunk detective', 'magic schools and wizards')..." required>
+                            </div>
+                            <button type="submit" class="submit-btn">Search</button>
+                        </form>
+                        <div class="tab-desc">
+                            💡 Type search queries expressing complex concepts, moods, or plotlines to run semantic search.
+                        </div>
+
+                        <!-- Suggestions -->
+                        <div class="suggestions-container">
+                            <div class="suggestions-title">💡 Try these Semantic Queries</div>
+                            <div class="chips-grid">
+                                <span class="chip" onclick="applySuggestion('query', 'magic school and wizards')">🪄 Wizard Academy</span>
+                                <span class="chip" onclick="applySuggestion('query', 'gritty cyberpunk detective')">🕵️ Cyberpunk Noir</span>
+                                <span class="chip" onclick="applySuggestion('query', 'space opera rebellion')">🚀 Galactic Rebellion</span>
+                                <span class="chip" onclick="applySuggestion('query', 'forbidden historical romance')">🥀 Tragically Romantic</span>
+                                <span class="chip" onclick="applySuggestion('query', 'post-apocalyptic dystopian survival')">🧟 Post-Apocalyptic Dystopia</span>
+                                <span class="chip" onclick="applySuggestion('query', 'thought provoking philosophical sci-fi')">🧠 Philosophical Sci-Fi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personalized Recommendation Form -->
+                    <div id="personalized-section" class="form-section" style="display: none;">
+                        <form onsubmit="handleFormSubmit(event, '/api/recommend/personalized', 'user_id')" class="search-form">
+                            <div class="input-group">
+                                <input type="number" id="user_id-input" placeholder="Enter User ID (e.g., 23589, 40737, 25663, or 99999)..." required>
+                            </div>
+                            <button type="submit" class="submit-btn">Recommend</button>
+                        </form>
+                        <div class="tab-desc">
+                            💡 Simulates a personalized recommendation by mapping the User ID into User Tower embeddings.
+                        </div>
+
+                        <!-- Suggestions -->
+                        <div class="suggestions-container">
+                            <div class="suggestions-title">👥 Click a Sample User Profile</div>
+                            <div class="users-grid">
+                                <div class="user-card" onclick="applySuggestion('user_id', 40737)">
+                                    <div class="user-card-header">
+                                        <span class="user-id-badge">User #40737</span>
+                                        <span class="user-tag">Active</span>
+                                    </div>
+                                    <div class="user-desc">Prefers Mystery, Drama, & Historical Fiction.</div>
+                                    <div class="user-history">Reads: Girl with Dragon Tattoo, Still Alice</div>
+                                </div>
+                                <div class="user-card" onclick="applySuggestion('user_id', 23589)">
+                                    <div class="user-card-header">
+                                        <span class="user-id-badge">User #23589</span>
+                                        <span class="user-tag">Active</span>
+                                    </div>
+                                    <div class="user-desc">Enjoys Sci-Fi, Classics, & Adventure.</div>
+                                    <div class="user-history">Reads: The Andromeda Strain, Sphere, Iliad</div>
+                                </div>
+                                <div class="user-card" onclick="applySuggestion('user_id', 25663)">
+                                    <div class="user-card-header">
+                                        <span class="user-id-badge">User #25663</span>
+                                        <span class="user-tag">Active</span>
+                                    </div>
+                                    <div class="user-desc">Loves Classics, Drama, & Poetry.</div>
+                                    <div class="user-history">Reads: Romeo & Juliet, Wuthering Heights</div>
+                                </div>
+                                <div class="user-card" onclick="applySuggestion('user_id', 99999)">
+                                    <div class="user-card-header">
+                                        <span class="user-id-badge">User #99999</span>
+                                        <span class="user-tag" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">Cold Start</span>
+                                    </div>
+                                    <div class="user-desc">Unseen User (Cold-Start recommendation fallback).</div>
+                                    <div class="user-history">Default Collaborative Catalog Retrieval</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Similar Books Form -->
+                    <div id="similar-section" class="form-section" style="display: none;">
+                        <form onsubmit="handleFormSubmit(event, '/api/recommend/similar', 'book_id')" class="search-form">
+                            <div class="input-group">
+                                <input type="number" id="book_id-input" placeholder="Enter Goodreads Book ID (e.g., 2, 5, 7, 13)..." required>
+                            </div>
+                            <button type="submit" class="submit-btn">Find Similar</button>
+                        </form>
+                        <div class="tab-desc">
+                            💡 Enter a Goodreads Book ID to perform item-to-item similarity search using book latent embeddings.
+                        </div>
+
+                        <!-- Suggestions -->
+                        <div class="suggestions-container">
+                            <div class="suggestions-title">📚 Click a Sample Book</div>
+                            <div class="books-suggest-grid">
+                                <div class="book-suggest-card" onclick="applySuggestion('book_id', 2)">
+                                    <img class="book-suggest-cover" src="https://images.gr-assets.com/books/1447303603m/3.jpg" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=80'">
+                                    <div class="book-suggest-info">
+                                        <div class="book-suggest-title">Harry Potter & Sorcerer's Stone</div>
+                                        <div class="book-suggest-author">by J.K. Rowling</div>
+                                        <div class="book-suggest-id">ID: 2</div>
+                                    </div>
+                                </div>
+                                <div class="book-suggest-card" onclick="applySuggestion('book_id', 7)">
+                                    <img class="book-suggest-cover" src="https://images.gr-assets.com/books/1372847507m/5907.jpg" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=80'">
+                                    <div class="book-suggest-info">
+                                        <div class="book-suggest-title">The Hobbit</div>
+                                        <div class="book-suggest-author">by J.R.R. Tolkien</div>
+                                        <div class="book-suggest-id">ID: 7</div>
+                                    </div>
+                                </div>
+                                <div class="book-suggest-card" onclick="applySuggestion('book_id', 5)">
+                                    <img class="book-suggest-cover" src="https://images.gr-assets.com/books/1490528560m/46629.jpg" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=80'">
+                                    <div class="book-suggest-info">
+                                        <div class="book-suggest-title">The Great Gatsby</div>
+                                        <div class="book-suggest-author">by F. Scott Fitzgerald</div>
+                                        <div class="book-suggest-id">ID: 5</div>
+                                    </div>
+                                </div>
+                                <div class="book-suggest-card" onclick="applySuggestion('book_id', 13)">
+                                    <img class="book-suggest-cover" src="https://images.gr-assets.com/books/1532714506m/375802.jpg" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=80'">
+                                    <div class="book-suggest-info">
+                                        <div class="book-suggest-title">1984</div>
+                                        <div class="book-suggest-author">by George Orwell</div>
+                                        <div class="book-suggest-id">ID: 13</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Semantic Search Form -->
-                <div id="search-section" class="form-section">
-                    <form onsubmit="handleFormSubmit(event, '/api/search', 'query')" class="search-form">
-                        <div class="input-group">
-                            <input type="text" id="query-input" placeholder="Search for books by concept (e.g. 'magic schools and wizards', 'gritty cyberpunk detective')..." required>
-                        </div>
-                        <button type="submit" class="submit-btn">Search</button>
-                    </form>
-                </div>
-
-                <!-- Personalized Recommendation Form -->
-                <div id="personalized-section" class="form-section" style="display: none;">
-                    <form onsubmit="handleFormSubmit(event, '/api/recommend/personalized', 'user_id')" class="search-form">
-                        <div class="input-group">
-                            <input type="number" id="user_id-input" placeholder="Enter User ID (e.g., 200, 3120, 4820)..." required>
-                        </div>
-                        <button type="submit" class="submit-btn">Get Recommendations</button>
-                    </form>
-                </div>
-
-                <!-- Similar Books Form -->
-                <div id="similar-section" class="form-section" style="display: none;">
-                    <form onsubmit="handleFormSubmit(event, '/api/recommend/similar', 'book_id')" class="search-form">
-                        <div class="input-group">
-                            <input type="number" id="book_id-input" placeholder="Enter Goodreads Book ID (e.g., 1 for Harry Potter, 2 for Hobbit)..." required>
-                        </div>
-                        <button type="submit" class="submit-btn">Find Similar</button>
-                    </form>
+                <!-- Explanation/Architecture Panel -->
+                <div class="sidebar-panel">
+                    <div class="model-explain-card" id="explain-card">
+                        <!-- Filled dynamically based on currentTab -->
+                    </div>
                 </div>
             </div>
 
-            <!-- Loader -->
-            <div class="loader" id="loader">
-                <div class="spinner"></div>
+            <!-- Loader and pipeline step status -->
+            <div class="loader-overlay" id="loader">
+                <div class="loader-bar">
+                    <div class="loader-bar-fill"></div>
+                </div>
+                <div class="loader-status" id="loader-status">Initializing neural query...</div>
             </div>
 
-            <!-- Results Card -->
+            <!-- Query Reference details (e.g. source similar book) -->
             <div class="query-card" id="query-book-card">
                 <!-- Dynamically filled on similar book search -->
             </div>
 
-            <!-- Results -->
-            <h2 class="results-title" id="results-title">Recommendations</h2>
+            <!-- Recommendation Grid -->
+            <div class="results-header-container" id="results-header-container">
+                <h2 class="results-title" id="results-title">Recommendations</h2>
+                <div class="results-meta" id="results-meta">12 results generated</div>
+            </div>
             <div class="results-grid" id="results-grid">
                 <!-- Dynamically filled with book cards -->
             </div>
         </div>
 
+        <footer>
+            <div>Goodreads Two-Tower Neural Network Recommendation Engine &copy; 2026</div>
+            <div>Built with FastAPI, TensorFlow, SentenceTransformers, and FAISS.</div>
+        </footer>
+
         <script>
             let currentTab = 'search';
+
+            const explanations = {
+                search: {
+                    title: '🪄 How Semantic Search Works',
+                    text: 'Semantic search matches books by concepts, genres, and themes rather than strict keyword match.',
+                    steps: [
+                        { num: 1, text: 'Query encoded into 384-d space via SentenceTransformer.' },
+                        { num: 2, text: 'Loads target book titles from books_catalog.' },
+                        { num: 3, text: 'Performs Cosine Similarity dot product on the GPU/CPU.' },
+                        { num: 4, text: 'Sorts books descending and yields nearest matches.' }
+                    ]
+                },
+                personalized: {
+                    title: '👤 How Personalized Recommendations Work',
+                    text: 'Generates user-specific suggestions by utilizing the trained Keras Two-Tower neural network.',
+                    steps: [
+                        { num: 1, text: 'User ID is mapped to continuous latent embeddings.' },
+                        { num: 2, text: 'User Tower network performs forward pass -> 64-d vector.' },
+                        { num: 3, text: 'Query 64-d vector against the pre-built FAISS index.' },
+                        { num: 4, text: 'FAISS Flat IndexFlatIP returns Top K nearest neighbor books.' }
+                    ]
+                },
+                similar: {
+                    title: '📚 How Book Similarity Works',
+                    text: 'Computes similarities between books in a collaborative neural embedding space.',
+                    steps: [
+                        { num: 1, text: 'Retrieves 64-d Book Tower embedding for selected book.' },
+                        { num: 2, text: 'Loads FAISS index for high-dimensional vector search.' },
+                        { num: 3, text: 'Runs Cosine/Inner Product distance check on FAISS index.' },
+                        { num: 4, text: 'Retrieves nearest books in item-to-item taste space.' }
+                    ]
+                }
+            };
+
+            function updateExplanation() {
+                const expl = explanations[currentTab];
+                const card = document.getElementById('explain-card');
+                
+                let stepsHtml = '';
+                expl.steps.forEach(step => {
+                    stepsHtml += `
+                        <div class="arch-step">
+                            <span class="arch-step-num">${step.num}</span>
+                            <span>${step.text}</span>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="explain-title">${expl.title}</div>
+                    <p class="explain-text">${expl.text}</p>
+                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em;">Pipeline Execution:</div>
+                    <div class="arch-pipeline">
+                        ${stepsHtml}
+                    </div>
+                `;
+            }
+
+            // Trigger explanation on page load
+            updateExplanation();
 
             function switchTab(tab) {
                 currentTab = tab;
                 document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
                 document.querySelectorAll('.form-section').forEach(sect => sect.style.display = 'none');
                 
-                event.target.classList.add('active');
+                document.getElementById(`tab-${tab}`).classList.add('active');
                 document.getElementById(`${tab}-section`).style.display = 'block';
                 
                 // Hide old results
                 document.getElementById('results-grid').innerHTML = '';
-                document.getElementById('results-title').style.display = 'none';
+                document.getElementById('results-header-container').style.display = 'none';
                 document.getElementById('query-book-card').style.display = 'none';
+                
+                updateExplanation();
+            }
+
+            function applySuggestion(key, value) {
+                const input = document.getElementById(`${key}-input`);
+                input.value = value;
+                
+                // Programmatically trigger submit
+                const form = input.closest('form');
+                form.requestSubmit();
+            }
+
+            // Animate steps inside sidebar as progress occurs
+            function animateLoaderSteps(tab, stepIndex) {
+                const steps = document.querySelectorAll('.arch-step');
+                steps.forEach((el, idx) => {
+                    if (idx === stepIndex) {
+                        el.classList.add('active');
+                    } else {
+                        el.classList.remove('active');
+                    }
+                });
             }
 
             async function handleFormSubmit(event, endpoint, key) {
@@ -643,15 +1283,37 @@ def home():
                 
                 const inputVal = document.getElementById(`${key}-input`).value;
                 const loader = document.getElementById('loader');
+                const loaderStatus = document.getElementById('loader-status');
+                const resultsHeader = document.getElementById('results-header-container');
                 const resultsTitle = document.getElementById('results-title');
+                const resultsMeta = document.getElementById('results-meta');
                 const resultsGrid = document.getElementById('results-grid');
                 const queryCard = document.getElementById('query-book-card');
                 
                 loader.style.display = 'flex';
                 resultsGrid.innerHTML = '';
-                resultsTitle.style.display = 'none';
+                resultsHeader.style.display = 'none';
                 queryCard.style.display = 'none';
                 
+                // Visual progression simulator for loader
+                const steps = currentTab === 'search' ? 
+                    ['Retrieving raw query...', 'Running SentenceTransformer MiniLM embeddings...', 'Computing Cosine similarities against catalog...', 'Retrieving Top K nearest books...'] :
+                    currentTab === 'personalized' ?
+                    ['Retrieving User ID mapping...', 'Running Keras User Tower forward pass...', 'Querying local FAISS IndexFlatIP...', 'Retrieving matching personalized books...'] :
+                    ['Retrieving catalog book index...', 'Extracting Book Tower embedding vectors...', 'Calculating distances on FAISS index...', 'Extracting nearest similar books...'];
+                
+                let step = 0;
+                loaderStatus.innerText = steps[0];
+                animateLoaderSteps(currentTab, 0);
+
+                const statusInterval = setInterval(() => {
+                    if (step < steps.length - 1) {
+                        step++;
+                        loaderStatus.innerText = steps[step];
+                        animateLoaderSteps(currentTab, step);
+                    }
+                }, 400);
+
                 // Prepare request payload
                 const payload = { top_k: 12 };
                 payload[key] = inputVal;
@@ -663,6 +1325,8 @@ def home():
                         body: JSON.stringify(payload)
                     });
                     
+                    clearInterval(statusInterval);
+                    
                     if (!response.ok) {
                         const err = await response.json();
                         throw new Error(err.detail || 'Failed to fetch recommendations');
@@ -670,19 +1334,26 @@ def home():
                     
                     const data = await response.json();
                     loader.style.display = 'none';
-                    resultsTitle.style.display = 'block';
+                    resultsHeader.style.display = 'flex';
                     resultsTitle.innerText = getTitleText(data);
+                    
+                    if (data.results) {
+                        resultsMeta.innerText = `${data.results.length} neural recommendations retrieved`;
+                    }
                     
                     // Display query book if available (for similar books endpoint)
                     if (data.query_book) {
                         queryCard.style.display = 'flex';
                         queryCard.innerHTML = `
                             <img src="${data.query_book.image_url}" alt="Cover" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=150'">
-                            <div>
-                                <span style="color: var(--accent-primary); font-size: 0.9rem; font-weight: 600;">Selected Book Reference</span>
-                                <h3 style="font-size: 1.3rem; margin-top: 5px;">${data.query_book.title}</h3>
-                                <p style="color: var(--text-muted); margin-top: 2px;">by ${data.query_book.authors}</p>
-                                <p style="font-size: 0.9rem; color: var(--accent-primary); margin-top: 5px;">Genre: ${data.query_book.genre}</p>
+                            <div class="query-card-info">
+                                <span style="color: var(--accent-primary); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Query Book Reference</span>
+                                <h3 style="font-size: 1.4rem; margin-top: 5px; font-weight: 700; color: var(--text-bright);">${data.query_book.title}</h3>
+                                <p style="color: var(--text-muted); margin-top: 2px; font-size: 0.95rem;">by ${data.query_book.authors}</p>
+                                <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+                                    <span style="font-size: 0.8rem; background: rgba(129, 140, 248, 0.1); border: 1px solid rgba(129, 140, 248, 0.2); color: var(--accent-primary); padding: 2px 8px; border-radius: 4px;">ID: ${data.query_book.book_id}</span>
+                                    <span style="font-size: 0.8rem; background: rgba(255,255,255,0.05); color: var(--text-muted); padding: 2px 8px; border-radius: 4px;">Genre: ${data.query_book.genre}</span>
+                                </div>
                             </div>
                         `;
                     }
@@ -695,41 +1366,53 @@ def home():
                             
                             // Check score rendering format
                             let scoreLabel = 'Score';
-                            let scoreColor = '#34d399';
                             if (currentTab === 'search') {
+                                scoreLabel = 'Cosine Sim';
+                            } else if (currentTab === 'personalized') {
+                                scoreLabel = 'Preference';
+                            } else {
                                 scoreLabel = 'Similarity';
                             }
+                            
+                            // If book cover image_url is empty, default to a beautiful Unsplash cover
+                            const finalCover = book.image_url && book.image_url.trim() !== '' ? book.image_url : 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=300';
                             
                             card.innerHTML = `
                                 <span class="badge">#${book.rank}</span>
                                 <span class="score-badge">${scoreLabel}: ${book.score.toFixed(3)}</span>
-                                <img class="book-cover" src="${book.image_url}" alt="Book Cover" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=150'">
+                                <div class="book-cover-container">
+                                    <img class="book-cover" src="${finalCover}" alt="Cover Image" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=200'">
+                                </div>
                                 <h3 class="book-title" title="${book.title}">${book.title}</h3>
                                 <p class="book-author">by ${book.authors}</p>
                                 <div class="book-meta">
-                                    <span>${book.genre}</span>
-                                    <span><span class="rating-star">★</span>${book.average_rating.toFixed(2)}</span>
+                                    <span class="category-badge">${book.genre}</span>
+                                    <div class="rating-container">
+                                        <span class="rating-star">★</span>
+                                        <span>${book.average_rating.toFixed(2)}</span>
+                                    </div>
                                 </div>
                             `;
                             resultsGrid.appendChild(card);
                         });
                     } else {
-                        resultsGrid.innerHTML = '<p style="text-align: center; grid-column: 1/-1; color: var(--text-muted);">No recommendations found.</p>';
+                        resultsGrid.innerHTML = '<p style="text-align: center; grid-column: 1/-1; color: var(--text-muted); padding: 40px 0; font-size: 1.1rem;">No books found matching the recommendation query.</p>';
                     }
                     
                 } catch (error) {
+                    clearInterval(statusInterval);
                     loader.style.display = 'none';
-                    alert(error.message);
+                    alert('Error: ' + error.message);
                 }
             }
 
             function getTitleText(data) {
                 if (currentTab === 'search') {
-                    return `Semantic Search Results for "${data.query}"`;
+                    return `Semantic matches for "${data.query}"`;
                 } else if (currentTab === 'personalized') {
-                    return `Personalized Recommendations for User ${data.user_id} ${data.cold_start ? '(Cold Start Fallback)' : ''}`;
+                    return `Personalized recommendations for User #${data.user_id} ${data.cold_start ? '(Cold-Start Fallback)' : ''}`;
                 } else {
-                    return `Books Similar to "${data.query_book.title}"`;
+                    return `Books similar to "${data.query_book.title}"`;
                 }
             }
         </script>
@@ -737,3 +1420,4 @@ def home():
     </html>
     """
     return html_content
+
