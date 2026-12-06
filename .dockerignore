@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+venv312
+__pycache__
+*.pyc
+.pytest_cache
+data
+results
+tests
+.gitignore
+README.md
+DEPLOYMENT.md

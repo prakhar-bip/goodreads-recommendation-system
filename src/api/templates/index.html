@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goodreads Book Recommender — Two-Tower Neural Search &amp; FAISS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at top left, #0b0f19 0%, #111827 50%, #030712 100%);
+            --glass-bg: rgba(17, 24, 39, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.09);
+            --accent-primary: #818cf8;
+            --accent-secondary: #2dd4bf;
+            --accent-glow: rgba(129, 140, 248, 0.25);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --text-bright: #ffffff;
+            --card-hover: rgba(255, 255, 255, 0.06);
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            --success-green: #34d399;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            padding: 32px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .font-display { font-family: 'Outfit', sans-serif; }
+
+        .container {
+            width: 100%;
+            max-width: 1240px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(129, 140, 248, 0.12);
+            border: 1px solid rgba(129, 140, 248, 0.28);
+            padding: 6px 14px;
+            border-radius: 9999px;
+            color: var(--accent-primary);
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-green);
+            box-shadow: 0 0 8px var(--success-green);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-pill {
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            transition: all 0.2s ease;
+        }
+
+        .nav-pill:hover {
+            border-color: var(--accent-primary);
+            background: rgba(129, 140, 248, 0.12);
+        }
+
+        header { text-align: center; }
+
+        header h1 {
+            font-size: clamp(2.1rem, 4vw, 3.2rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #c7d2fe 0%, #818cf8 50%, #2dd4bf 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.04em;
+        }
+
+        header p {
+            font-size: 1.08rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            max-width: 760px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        /* Metrics Telemetry Strip */
+        .metrics-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+        }
+
+        .metric-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .metric-sub {
+            font-size: 0.76rem;
+            color: var(--accent-secondary);
+        }
+
+        /* Main Layout Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 26px;
+        }
+
+        @media (min-width: 1024px) {
+            .main-grid { grid-template-columns: 7fr 3fr; }
+        }
+
+        .panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: var(--card-shadow);
+            position: relative;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 14px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 10px 18px;
+            border-radius: 12px;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .tab-btn.active {
+            color: var(--text-bright);
+            background: rgba(129, 140, 248, 0.16);
+            border-color: rgba(129, 140, 248, 0.35);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .search-form {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            flex: 1 1 280px;
+            position: relative;
+        }
+
+        input, select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.34);
+            border: 1px solid var(--glass-border);
+            padding: 15px 18px;
+            border-radius: 14px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.25s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        select {
+            width: auto;
+            min-width: 130px;
+            cursor: pointer;
+        }
+
+        select option {
+            background: #111827;
+            color: #f3f4f6;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 18px var(--accent-glow);
+            background: rgba(0, 0, 0, 0.45);
+        }
+
+        button.submit-btn {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, #6366f1 100%);
+            color: #0b0f19;
+            font-weight: 700;
+            font-size: 1rem;
+            border: none;
+            padding: 15px 28px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            white-space: nowrap;
+        }
+
+        button.submit-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+
+        .tab-desc {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        /* Autocomplete Dropdown for Similar Books */
+        .autocomplete-list {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: #0f172a;
+            border: 1px solid rgba(129, 140, 248, 0.35);
+            border-radius: 14px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+            max-height: 290px;
+            overflow-y: auto;
+            z-index: 50;
+            display: none;
+        }
+
+        .autocomplete-item {
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.15s ease;
+        }
+
+        .autocomplete-item:hover {
+            background: rgba(129, 140, 248, 0.14);
+        }
+
+        .autocomplete-item img {
+            width: 32px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .suggestions-container {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px dashed var(--glass-border);
+        }
+
+        .suggestions-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .chips-grid { display: flex; flex-wrap: wrap; gap: 9px; }
+
+        .chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 8px 14px;
+            border-radius: 9999px;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chip:hover {
+            background: rgba(129, 140, 248, 0.12);
+            border-color: rgba(129, 140, 248, 0.45);
+            color: var(--text-main);
+            transform: translateY(-1px);
+        }
+
+        .users-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .user-card {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 13px 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .user-card:hover {
+            background: rgba(129, 140, 248, 0.1);
+            border-color: rgba(129, 140, 248, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .user-card-header { display: flex; justify-content: space-between; align-items: center; }
+
+        .user-id-badge {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .user-tag {
+            font-size: 0.72rem;
+            background: rgba(52, 211, 153, 0.14);
+            color: var(--success-green);
+            padding: 2px 7px;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+
+        .user-tag.cold {
+            background: rgba(248, 113, 113, 0.16);
+            color: #f87171;
+        }
+
+        .user-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.35; }
+        .user-history { font-size: 0.75rem; color: var(--accent-secondary); font-style: italic; }
+
+        .books-suggest-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+        }
+
+        .book-suggest-card {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 11px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .book-suggest-card:hover {
+            background: rgba(45, 212, 191, 0.1);
+            border-color: rgba(45, 212, 191, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .book-suggest-cover {
+            width: 44px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        .book-suggest-info { flex-grow: 1; min-width: 0; }
+        .book-suggest-title {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .book-suggest-author {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .book-suggest-id { font-size: 0.74rem; color: var(--accent-secondary); margin-top: 2px; }
+
+        /* Sidebar */
+        .model-explain-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 24px;
+            height: 100%;
+        }
+
+        .explain-title { font-size: 1.08rem; font-weight: 700; margin-bottom: 10px; color: var(--text-bright); }
+        .explain-text { font-size: 0.86rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+
+        .arch-pipeline { display: flex; flex-direction: column; gap: 10px; }
+
+        .arch-step {
+            background: rgba(0, 0, 0, 0.24);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .arch-step-num {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            background: var(--accent-primary);
+            color: #0b0f19;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.76rem;
+        }
+
+        .arch-step.active {
+            border-color: var(--accent-primary);
+            background: rgba(129, 140, 248, 0.1);
+        }
+
+        /* Loader */
+        .loader-overlay {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin: 28px 0;
+            gap: 12px;
+        }
+
+        .loader-bar {
+            width: 220px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loader-bar-fill {
+            position: relative;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            width: 45%;
+            animation: loading-progress 1.2s ease-in-out infinite;
+        }
+
+        @keyframes loading-progress {
+            0% { left: -45%; }
+            100% { left: 100%; }
+        }
+
+        .loader-status { font-size: 0.88rem; color: var(--accent-primary); font-weight: 500; }
+
+        /* Query Book Banner */
+        .query-card {
+            background: rgba(129, 140, 248, 0.06);
+            border: 1px solid rgba(129, 140, 248, 0.22);
+            border-radius: 16px;
+            padding: 18px;
+            display: none;
+            align-items: center;
+            gap: 18px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .query-card img { height: 92px; border-radius: 8px; }
+
+        /* Results */
+        .results-header-container {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 12px;
+        }
+
+        .results-title { font-size: 1.35rem; font-weight: 700; color: var(--text-bright); }
+
+        .results-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .latency-pill {
+            background: rgba(45, 212, 191, 0.12);
+            border: 1px solid rgba(45, 212, 191, 0.35);
+            color: var(--accent-secondary);
+            padding: 3px 10px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.78rem;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+            gap: 22px;
+            width: 100%;
+        }
+
+        .book-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: all 0.28s ease;
+            position: relative;
+            box-shadow: var(--card-shadow);
+        }
+
+        .book-card:hover {
+            transform: translateY(-6px);
+            background: var(--card-hover);
+            border-color: rgba(129, 140, 248, 0.35);
+        }
+
+        .badge {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: rgba(129, 140, 248, 0.16);
+            border: 1px solid rgba(129, 140, 248, 0.4);
+            color: #c7d2fe;
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .score-badge {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: rgba(45, 212, 191, 0.12);
+            border: 1px solid rgba(45, 212, 191, 0.32);
+            color: var(--accent-secondary);
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .book-cover-container {
+            margin-top: 18px;
+            margin-bottom: 16px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+            width: 124px;
+            height: 186px;
+        }
+
+        .book-cover { width: 100%; height: 100%; object-fit: cover; }
+
+        .book-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-bright);
+            line-height: 1.35;
+            min-height: 2.7em;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .book-author {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .book-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            font-size: 0.82rem;
+            border-top: 1px solid var(--glass-border);
+            padding-top: 12px;
+            margin-top: auto;
+            color: var(--text-muted);
+        }
+
+        .category-badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.76rem;
+            max-width: 62%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .rating-container { display: flex; align-items: center; gap: 4px; font-weight: 600; color: var(--text-main); }
+        .rating-star { color: #fbbf24; }
+
+        .card-action-btn {
+            margin-top: 12px;
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(129, 140, 248, 0.25);
+            background: rgba(129, 140, 248, 0.08);
+            color: #c7d2fe;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .card-action-btn:hover {
+            background: rgba(129, 140, 248, 0.22);
+            border-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .error-banner {
+            display: none;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fecaca;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 0.92rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            width: 100%;
+        }
+
+        footer a { color: var(--accent-primary); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <span class="badge-banner">
+                <span class="status-dot"></span>
+                Production Neural Retrieval Engine
+            </span>
+            <div class="nav-links">
+                <a class="nav-pill" href="/docs" target="_blank">Swagger API Docs</a>
+                <a class="nav-pill" href="/health" target="_blank">System Health</a>
+                <a class="nav-pill" href="/api/stats" target="_blank">Model Metrics JSON</a>
+            </div>
+        </div>
+
+        <header>
+            <h1>Goodreads Book Recommender</h1>
+            <p>End-to-end Two-Tower Deep Learning recommendation system with ONNX MiniLM semantic search and sub-millisecond FAISS vector indexing across 10,000 books.</p>
+        </header>
+
+        <!-- Live Model Telemetry -->
+        <div class="metrics-strip">
+            <div class="metric-card">
+                <span class="metric-label">Catalog Indexed</span>
+                <span class="metric-value" id="stat-books">10,000</span>
+                <span class="metric-sub" id="stat-genres">16 genres via FAISS</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">User Embeddings</span>
+                <span class="metric-value" id="stat-users">50,104</span>
+                <span class="metric-sub">64-d Two-Tower + Cold Start</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Hit Rate @ 10</span>
+                <span class="metric-value" id="stat-hr">26.8%</span>
+                <span class="metric-sub" id="stat-mrr">MRR: 0.1276 (50 negatives)</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Inference Runtime</span>
+                <span class="metric-value" id="stat-dims">64d + 384d</span>
+                <span class="metric-sub" id="stat-backend">ONNX + NumPy + FAISS</span>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div class="tabs">
+                    <button class="tab-btn active" id="tab-search" onclick="switchTab('search')">Semantic Search</button>
+                    <button class="tab-btn" id="tab-personalized" onclick="switchTab('personalized')">Personalized Users</button>
+                    <button class="tab-btn" id="tab-similar" onclick="switchTab('similar')">Similar Books</button>
+                </div>
+
+                <!-- Semantic Search -->
+                <div id="search-section" class="form-section">
+                    <form onsubmit="handleFormSubmit(event, '/api/search', 'query')" class="search-form">
+                        <div class="input-group">
+                            <input type="text" id="query-input" placeholder="Describe a plot, mood, or theme (e.g., 'cyberpunk noir detective')..." required>
+                        </div>
+                        <select id="genre-select" title="Filter by genre">
+                            <option value="">All Genres</option>
+                        </select>
+                        <select id="topk-select" title="Number of results">
+                            <option value="6">Top 6</option>
+                            <option value="12" selected>Top 12</option>
+                            <option value="24">Top 24</option>
+                        </select>
+                        <button type="submit" class="submit-btn">Search</button>
+                    </form>
+                    <div class="tab-desc">
+                        Encodes your natural-language prompt into a 384-d MiniLM vector and queries FAISS IndexFlatIP across all 10,000 books.
+                    </div>
+                    <div class="suggestions-container">
+                        <div class="suggestions-title">Try Semantic Concepts</div>
+                        <div class="chips-grid">
+                            <span class="chip" onclick="applySuggestion('query', 'magic school and wizards')">Wizard Academy</span>
+                            <span class="chip" onclick="applySuggestion('query', 'gritty cyberpunk detective')">Cyberpunk Noir</span>
+                            <span class="chip" onclick="applySuggestion('query', 'space opera rebellion')">Galactic Rebellion</span>
+                            <span class="chip" onclick="applySuggestion('query', 'forbidden historical romance')">Historical Romance</span>
+                            <span class="chip" onclick="applySuggestion('query', 'post-apocalyptic dystopian survival')">Dystopian Survival</span>
+                            <span class="chip" onclick="applySuggestion('query', 'thought provoking philosophical sci-fi')">Philosophical Sci-Fi</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Personalized Recommendations -->
+                <div id="personalized-section" class="form-section" style="display: none;">
+                    <form onsubmit="handleFormSubmit(event, '/api/recommend/personalized', 'user_id')" class="search-form">
+                        <div class="input-group">
+                            <input type="number" id="user_id-input" placeholder="Enter User ID (or pick a verified profile below)..." required>
+                        </div>
+                        <button type="submit" class="submit-btn">Recommend</button>
+                    </form>
+                    <div class="tab-desc">
+                        Computes a 64-d user taste vector via the trained Two-Tower User Tower and retrieves nearest neighbors in FAISS.
+                    </div>
+                    <div class="suggestions-container">
+                        <div class="suggestions-title">Verified Reader Profiles &amp; Cold-Start Demo</div>
+                        <div class="users-grid" id="sample-users-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Similar Books -->
+                <div id="similar-section" class="form-section" style="display: none;">
+                    <form onsubmit="handleFormSubmit(event, '/api/recommend/similar', 'book_id')" class="search-form">
+                        <div class="input-group">
+                            <input type="text" id="book-autocomplete" placeholder="Search any book by title or author..." autocomplete="off">
+                            <div class="autocomplete-list" id="book-autocomplete-list"></div>
+                        </div>
+                        <div class="input-group" style="flex: 0 1 160px;">
+                            <input type="number" id="book_id-input" placeholder="Book ID" required>
+                        </div>
+                        <button type="submit" class="submit-btn">Find Similar</button>
+                    </form>
+                    <div class="tab-desc">
+                        Search any title above or enter a Goodreads Book ID to query collaborative + metadata 64-d Book Tower embeddings in FAISS.
+                    </div>
+                    <div class="suggestions-container">
+                        <div class="suggestions-title">Popular Seed Books</div>
+                        <div class="books-suggest-grid" id="sample-books-grid"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-panel">
+                <div class="model-explain-card" id="explain-card"></div>
+            </div>
+        </div>
+
+        <div class="error-banner" id="error-banner"></div>
+
+        <div class="loader-overlay" id="loader">
+            <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+            <div class="loader-status" id="loader-status">Running neural retrieval...</div>
+        </div>
+
+        <div class="query-card" id="query-book-card"></div>
+
+        <div class="results-header-container" id="results-header-container">
+            <h2 class="results-title" id="results-title">Recommendations</h2>
+            <div class="results-meta">
+                <span id="results-meta">12 results</span>
+                <span class="latency-pill" id="latency-pill">0.0 ms</span>
+            </div>
+        </div>
+
+        <div class="results-grid" id="results-grid"></div>
+    </div>
+
+    <footer>
+        <div>Goodreads Two-Tower Neural Network Recommendation Engine</div>
+        <div>Built with FastAPI, TensorFlow/Keras, ONNX Runtime, and FAISS · <a href="/docs" target="_blank">Interactive API Docs</a></div>
+    </footer>
+
+    <script>
+        const API_BASE = "{{ api_base_url }}";
+        const FALLBACK_COVER = "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=300";
+        let currentTab = "search";
+        let autocompleteTimer = null;
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        const explanations = {
+            search: {
+                title: "How Semantic Search Works",
+                text: "Matches books by concepts, genres, and themes rather than exact keyword overlap.",
+                steps: [
+                    { num: 1, text: "Tokenizes prompt & runs ONNX all-MiniLM-L6-v2 (384-d)." },
+                    { num: 2, text: "L2-normalizes query vector in float32 precision." },
+                    { num: 3, text: "Executes FAISS IndexFlatIP inner-product search." },
+                    { num: 4, text: "Applies optional genre filter and ranks Top-K matches." }
+                ]
+            },
+            personalized: {
+                title: "How Two-Tower Personalization Works",
+                text: "Maps users and book metadata into a shared 64-d latent space trained on 200k interactions.",
+                steps: [
+                    { num: 1, text: "Maps User ID (or <UNKNOWN> cold-start token)." },
+                    { num: 2, text: "Runs User Tower (Embedding -> Dense -> BN -> 64-d)." },
+                    { num: 3, text: "Queries pre-indexed 64-d Book Tower vectors in FAISS." },
+                    { num: 4, text: "Returns Top-K personalized catalog recommendations." }
+                ]
+            },
+            similar: {
+                title: "How Item-to-Item Similarity Works",
+                text: "Finds nearest neighbors combining collaborative signals, author, genre, and title semantics.",
+                steps: [
+                    { num: 1, text: "Looks up seed book's 64-d Book Tower embedding." },
+                    { num: 2, text: "Queries FAISS IndexFlatIP across 10,000 books." },
+                    { num: 3, text: "Filters out the seed item and scores cosine neighbors." },
+                    { num: 4, text: "Returns ranked item-to-item recommendations." }
+                ]
+            }
+        };
+
+        function updateExplanation(activeStep = -1) {
+            const expl = explanations[currentTab];
+            const card = document.getElementById("explain-card");
+            const stepsHtml = expl.steps.map((step, idx) => `
+                <div class="arch-step ${idx === activeStep ? "active" : ""}">
+                    <span class="arch-step-num">${step.num}</span>
+                    <span>${escapeHtml(step.text)}</span>
+                </div>
+            `).join("");
+            card.innerHTML = `
+                <div class="explain-title">${escapeHtml(expl.title)}</div>
+                <p class="explain-text">${escapeHtml(expl.text)}</p>
+                <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em;">Execution Pipeline</div>
+                <div class="arch-pipeline">${stepsHtml}</div>
+            `;
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+            document.querySelectorAll(".form-section").forEach(sect => sect.style.display = "none");
+            document.getElementById(`tab-${tab}`).classList.add("active");
+            document.getElementById(`${tab}-section`).style.display = "block";
+            document.getElementById("error-banner").style.display = "none";
+            updateExplanation();
+        }
+
+        function applySuggestion(key, value) {
+            const input = document.getElementById(`${key}-input`);
+            input.value = value;
+            input.closest("form").requestSubmit();
+        }
+
+        function findSimilarForBook(bookId, bookTitle) {
+            switchTab("similar");
+            document.getElementById("book-autocomplete").value = bookTitle;
+            applySuggestion("book_id", bookId);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        async function loadInitialMetadata() {
+            try {
+                const [statsRes, samplesRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/stats`),
+                    fetch(`${API_BASE}/api/samples`)
+                ]);
+                if (statsRes.ok) {
+                    const stats = await statsRes.json();
+                    const m = stats.metrics || {};
+                    if (m.catalog_books) document.getElementById("stat-books").innerText = m.catalog_books.toLocaleString();
+                    if (m.mapped_users) document.getElementById("stat-users").innerText = m.mapped_users.toLocaleString();
+                    if (m.unique_genres) document.getElementById("stat-genres").innerText = `${m.unique_genres} genres via FAISS`;
+                    if (m.hit_rate_at_10) document.getElementById("stat-hr").innerText = `${m.hit_rate_at_10}%`;
+                    if (m.mrr) document.getElementById("stat-mrr").innerText = `MRR: ${m.mrr} (50 negatives)`;
+                    if (stats.backend) document.getElementById("stat-backend").innerText = stats.backend;
+
+                    const genreSelect = document.getElementById("genre-select");
+                    (stats.genres || []).forEach(g => {
+                        const opt = document.createElement("option");
+                        opt.value = g;
+                        opt.textContent = g;
+                        genreSelect.appendChild(opt);
+                    });
+                }
+                if (samplesRes.ok) {
+                    const samples = await samplesRes.json();
+                    renderSampleUsers(samples.users || []);
+                    renderSampleBooks(samples.books || []);
+                }
+            } catch (err) {
+                console.warn("Metadata preload skipped:", err);
+            }
+        }
+
+        function renderSampleUsers(users) {
+            const grid = document.getElementById("sample-users-grid");
+            const cards = [...users, {
+                user_id: 999999,
+                badge: "Cold Start",
+                is_cold: true,
+                description: "Unseen User ID mapped to <UNKNOWN> fallback embedding.",
+                history: "Demonstrates cold-start handling"
+            }];
+            grid.innerHTML = cards.map(u => `
+                <div class="user-card" onclick="applySuggestion('user_id', ${Number(u.user_id)})">
+                    <div class="user-card-header">
+                        <span class="user-id-badge">User #${Number(u.user_id)}</span>
+                        <span class="user-tag ${u.is_cold ? "cold" : ""}">${escapeHtml(u.badge)}</span>
+                    </div>
+                    <div class="user-desc">${escapeHtml(u.description)}</div>
+                    <div class="user-history">${escapeHtml(u.history)}</div>
+                </div>
+            `).join("");
+        }
+
+        function renderSampleBooks(books) {
+            const grid = document.getElementById("sample-books-grid");
+            grid.innerHTML = books.map(b => `
+                <div class="book-suggest-card" onclick="findSimilarForBook(${Number(b.book_id)}, '${escapeHtml(b.title).replace(/'/g, "\\'")}')">
+                    <img class="book-suggest-cover" src="${escapeHtml(b.image_url || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" alt="">
+                    <div class="book-suggest-info">
+                        <div class="book-suggest-title">${escapeHtml(b.title)}</div>
+                        <div class="book-suggest-author">by ${escapeHtml(b.authors)}</div>
+                        <div class="book-suggest-id">ID: ${Number(b.book_id)} · ${escapeHtml(b.genre)}</div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // Live catalog autocomplete for Similar Books
+        const autoInput = document.getElementById("book-autocomplete");
+        const autoList = document.getElementById("book-autocomplete-list");
+        autoInput.addEventListener("input", () => {
+            clearTimeout(autocompleteTimer);
+            const q = autoInput.value.trim();
+            if (q.length < 2) {
+                autoList.style.display = "none";
+                return;
+            }
+            autocompleteTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/api/books?q=${encodeURIComponent(q)}&limit=8`);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!data.results || data.results.length === 0) {
+                        autoList.style.display = "none";
+                        return;
+                    }
+                    autoList.innerHTML = data.results.map(b => `
+                        <div class="autocomplete-item" onclick="selectAutocompleteBook(${Number(b.book_id)}, '${escapeHtml(b.title).replace(/'/g, "\\'")}')">
+                            <img src="${escapeHtml(b.image_url || FALLBACK_COVER)}" onerror="this.src='${FALLBACK_COVER}'" alt="">
+                            <div style="min-width: 0; flex: 1;">
+                                <div class="book-suggest-title">${escapeHtml(b.title)}</div>
+                                <div class="book-suggest-author">${escapeHtml(b.authors)} · ID ${Number(b.book_id)}</div>
+                            </div>
+                        </div>
+                    `).join("");
+                    autoList.style.display = "block";
+                } catch (_) {
+                    autoList.style.display = "none";
+                }
+            }, 180);
+        });
+
+        function selectAutocompleteBook(bookId, title) {
+            autoInput.value = title;
+            autoList.style.display = "none";
+            applySuggestion("book_id", bookId);
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("#similar-section .input-group")) {
+                autoList.style.display = "none";
+            }
+        });
+
+        async function handleFormSubmit(event, endpoint, key) {
+            event.preventDefault();
+            const rawVal = document.getElementById(`${key}-input`).value;
+            const topK = Number(document.getElementById("topk-select")?.value || 12);
+            const loader = document.getElementById("loader");
+            const errorBanner = document.getElementById("error-banner");
+            const resultsHeader = document.getElementById("results-header-container");
+            const resultsGrid = document.getElementById("results-grid");
+            const queryCard = document.getElementById("query-book-card");
+
+            errorBanner.style.display = "none";
+            loader.style.display = "flex";
+            resultsHeader.style.display = "none";
+            queryCard.style.display = "none";
+            resultsGrid.innerHTML = "";
+            updateExplanation(2);
+
+            const payload = { top_k: topK };
+            payload[key] = key === "query" ? rawVal.trim() : Number(rawVal);
+            if (key === "query") {
+                const genreVal = document.getElementById("genre-select").value;
+                if (genreVal) payload.genre = genreVal;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                loader.style.display = "none";
+                updateExplanation(3);
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Failed to fetch recommendations");
+                }
+
+                resultsHeader.style.display = "flex";
+                document.getElementById("results-title").innerText = getTitleText(data);
+                document.getElementById("results-meta").innerText = `${(data.results || []).length} recommendations`;
+                document.getElementById("latency-pill").innerText = `${data.latency_ms ?? 0} ms`;
+
+                if (data.query_book) {
+                    const qb = data.query_book;
+                    queryCard.style.display = "flex";
+                    queryCard.innerHTML = `
+                        <img src="${escapeHtml(qb.image_url || FALLBACK_COVER)}" alt="Cover" onerror="this.src='${FALLBACK_COVER}'">
+                        <div>
+                            <div style="color: var(--accent-primary); font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">Seed Book Reference</div>
+                            <h3 style="font-size: 1.3rem; margin-top: 4px; color: var(--text-bright);">${escapeHtml(qb.title)}</h3>
+                            <p style="color: var(--text-muted); font-size: 0.92rem;">by ${escapeHtml(qb.authors)}</p>
+                            <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                                <span class="category-badge">ID: ${Number(qb.book_id)}</span>
+                                <span class="category-badge">${escapeHtml(qb.genre)}</span>
+                                <span class="category-badge">★ ${Number(qb.average_rating).toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (!data.results || data.results.length === 0) {
+                    resultsGrid.innerHTML = '<p style="text-align:center; grid-column:1/-1; color:var(--text-muted); padding:32px 0;">No matching books found. Try broadening your query or clearing the genre filter.</p>';
+                    return;
+                }
+
+                const scoreLabel = currentTab === "search" ? "Cosine" : currentTab === "personalized" ? "Affinity" : "Sim";
+                resultsGrid.innerHTML = data.results.map(book => `
+                    <div class="book-card">
+                        <span class="badge">#${Number(book.rank)}</span>
+                        <span class="score-badge">${scoreLabel}: ${Number(book.score).toFixed(3)}</span>
+                        <div class="book-cover-container">
+                            <img class="book-cover" src="${escapeHtml(book.image_url || FALLBACK_COVER)}" alt="${escapeHtml(book.title)}" onerror="this.src='${FALLBACK_COVER}'">
+                        </div>
+                        <h3 class="book-title" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3>
+                        <p class="book-author">by ${escapeHtml(book.authors)}</p>
+                        <div class="book-meta">
+                            <span class="category-badge">${escapeHtml(book.genre)}</span>
+                            <div class="rating-container">
+                                <span class="rating-star">★</span>
+                                <span>${Number(book.average_rating).toFixed(2)}</span>
+                            </div>
+                        </div>
+                        <button class="card-action-btn" onclick="findSimilarForBook(${Number(book.book_id)}, '${escapeHtml(book.title).replace(/'/g, "\\'")}')">
+                            Find Similar Books
+                        </button>
+                    </div>
+                `).join("");
+            } catch (err) {
+                loader.style.display = "none";
+                errorBanner.innerText = `Request Error: ${err.message}`;
+                errorBanner.style.display = "block";
+            }
+        }
+
+        function getTitleText(data) {
+            if (currentTab === "search") {
+                return `Semantic matches for "${data.query}"`;
+            }
+            if (currentTab === "personalized") {
+                return `Personalized picks for User #${data.user_id}${data.cold_start ? " (Cold-Start Fallback)" : ""}`;
+            }
+            return `Books similar to "${data.query_book.title}"`;
+        }
+
+        updateExplanation();
+        loadInitialMetadata();
+    </script>
+</body>
+</html>

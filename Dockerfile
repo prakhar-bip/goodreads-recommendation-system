@@ -1,28 +1,24 @@
-# Use an official lightweight Python runtime as a parent image
-FROM python:3.10-slim
+FROM python:3.11-slim
 
-# Set environment variables to prevent Python from writing pyc files and buffering stdout/stderr
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV OMP_NUM_THREADS=2
+ENV HF_HOME=/app/.cache/huggingface
 
-# Set the working directory in the container
 WORKDIR /app
 
-# Install system dependencies needed for compiling any C extensions
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+# Install lightweight serving dependencies only (no PyTorch/TensorFlow bloat)
+COPY requirements-deploy.txt /app/
+RUN pip install --no-cache-dir -r requirements-deploy.txt
 
-# Copy and install python dependencies
-COPY requirements.txt /app/
-RUN pip install --no-cache-dir -r requirements.txt
+# Copy serving source code and compact pre-trained artifacts
+COPY src/__init__.py /app/src/__init__.py
+COPY src/api /app/src/api
+COPY artifacts /app/artifacts
 
-# Copy application code and test suites
-COPY src /app/src
-COPY tests /app/tests
+# Pre-cache ONNX MiniLM weights during image build for instant cold starts
+RUN python -c "from src.api.semantic import ONNXMiniLMEncoder; ONNXMiniLMEncoder()"
 
-# Expose the API port
 EXPOSE 8000
 
-# Run the FastAPI server
-CMD ["uvicorn", "src.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn src.api.app:app --host 0.0.0.0 --port ${PORT:-8000}"]

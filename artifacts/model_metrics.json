@@ -1,0 +1,10 @@
+{
+  "catalog_books": 10000,
+  "mapped_users": 50104,
+  "unique_genres": 16,
+  "two_tower_dim": 64,
+  "semantic_dim": 384,
+  "hit_rate_at_10": 26.8,
+  "mrr": 0.1276,
+  "evaluated_interactions": 500
+}

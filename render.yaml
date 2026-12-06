@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: goodreads-book-recommender
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OMP_NUM_THREADS
+        value: "2"
+      - key: ALLOWED_ORIGINS
+        value: "*"

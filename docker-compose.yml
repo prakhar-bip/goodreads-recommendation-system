@@ -1,14 +1,10 @@
-version: '3.8'
-
 services:
   web-api:
     build: .
     container_name: goodreads_recommender_api
     ports:
       - "8000:8000"
-    volumes:
-      # Mount the local data folder containing models and embeddings
-      - ./data:/app/data
     environment:
-      - TF_ENABLE_ONEDNN_OPTS=0
-    restart: always
+      - PORT=8000
+      - OMP_NUM_THREADS=2
+    restart: unless-stopped

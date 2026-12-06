@@ -1,0 +1,23 @@
+[
+  {
+    "user_id": 51105,
+    "badge": "Active",
+    "is_cold": false,
+    "description": "Prefers Fiction, Non-Fiction (11 liked books in train split).",
+    "history": "Liked: The Best Christmas Pageant Ever, Harry Potter and the Deathly Hal"
+  },
+  {
+    "user_id": 13339,
+    "badge": "Active",
+    "is_cold": false,
+    "description": "Prefers Non-Fiction, Fiction (11 liked books in train split).",
+    "history": "Liked: The Stand, Outlander"
+  },
+  {
+    "user_id": 14028,
+    "badge": "Active",
+    "is_cold": false,
+    "description": "Prefers Classics, Comics & Graphic Novels (11 liked books in train split).",
+    "history": "Liked: Cat on a Hot Tin Roof, Small Gods"
+  }
+]
