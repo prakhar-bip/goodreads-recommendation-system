@@ -9,5 +9,8 @@ processed_data/
 *.h5
 *.index
 /data/
+!artifacts/*.parquet
+!artifacts/*.npy
+!artifacts/*.index
 .pytest_cache/
 .github/workflows/*.log
